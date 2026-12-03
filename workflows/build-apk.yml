@@ -1,0 +1,53 @@
+name: Android APK Derle (Vet Saha Tanı)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu İndir (Checkout)
+        uses: actions/checkout@v4
+
+      - name: Node.js Kurulumu
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Java (JDK 17) Kurulumu
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Bağımlılıkları Yükle
+        run: npm install
+
+      - name: Android Projesini Oluştur ve Eşitle
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: İkon ve Açılış Ekranı Oluştur (Opsiyonel)
+        run: |
+          if [ -f "resources/icon.png" ]; then
+            npx capacitor-assets generate --android
+          fi
+
+      - name: Gradle İzinlerini Ayarla ve Debug APK Derle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Oluşturulan APK Dosyasını Yükle (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: VetSahaTani-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
